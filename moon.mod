@@ -1,6 +1,6 @@
 name = "bobzhang/datafrog"
 
-version = "0.1.1"
+version = "0.1.2"
 
 repository = "https://github.com/bobzhang/datafrog"
 
