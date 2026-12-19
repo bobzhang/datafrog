@@ -1,7 +1,7 @@
 ///|
 /// Sorted, duplicate-free tuples. Tuples and their comparison order must be immutable.
-pub struct Relation[T] {
-  priv elements : Array[T]
+struct Relation[T] {
+  elements : Array[T]
 }
 
 ///|

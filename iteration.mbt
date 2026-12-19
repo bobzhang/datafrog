@@ -5,11 +5,11 @@ priv struct Owner {
 
 ///|
 /// Advances all registered variables together, exposing one new frontier per round.
-pub struct Iteration {
-  priv owner : Owner
-  priv stages : Array[() -> Bool]
-  priv reports : Array[() -> VariableStats]
-  priv mut rounds : Int32
+struct Iteration {
+  owner : Owner
+  stages : Array[() -> Bool]
+  reports : Array[() -> VariableStats]
+  mut rounds : Int32
 }
 
 ///|
