@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "bobzhang/datafrog"
 
 // Values
@@ -6,9 +6,7 @@ package "bobzhang/datafrog"
 // Errors
 
 // Types and methods
-pub struct Iteration {
-  // private fields
-}
+type Iteration
 pub fn Iteration::Iteration() -> Self
 pub fn Iteration::changed(Self) -> Bool
 pub fn Iteration::dispose(Self) -> Unit
@@ -21,16 +19,12 @@ pub(all) enum JoinInput[T] {
   Static(Relation[T])
 }
 
-pub struct Leaper[P, V] {
-  // private fields
-}
+type Leaper[P, V]
 pub fn[P, V] Leaper::filter((P, V) -> Bool) -> Self[P, V]
 pub fn[P] Leaper::passthrough() -> Self[P, Unit]
 pub fn[P, V] Leaper::prefix_filter((P) -> Bool) -> Self[P, V]
 
-pub struct Relation[T] {
-  // private fields
-}
+type Relation[T]
 pub fn[T : Compare] Relation::Relation(Array[T]) -> Self[T]
 pub fn[T] Relation::as_input(Self[T]) -> JoinInput[T]
 pub fn[T : Compare] Relation::contains(Self[T], T) -> Bool
@@ -49,9 +43,7 @@ pub fn[T] Relation::length(Self[T]) -> Int32
 pub fn[T : Compare] Relation::merge(Self[T], Self[T]) -> Self[T]
 pub fn[T] Relation::to_array(Self[T]) -> Array[T]
 
-pub struct Variable[T] {
-  // private fields
-}
+type Variable[T]
 pub fn[T] Variable::as_input(Self[T]) -> JoinInput[T]
 pub fn[T : Compare] Variable::complete(Self[T]) -> Relation[T]
 pub fn[K : Compare, A, C : Compare] Variable::from_antijoin(Self[C], Self[(K, A)], Relation[K], (K, A) -> C) -> Unit

@@ -1,11 +1,11 @@
 ///|
-pub struct Variable[T] {
-  priv owner : Owner
-  priv name : String
-  priv distinct : Bool
-  priv stable : Array[Relation[T]]
-  priv mut recent : Relation[T]
-  priv pending : Array[Relation[T]]
+struct Variable[T] {
+  owner : Owner
+  name : String
+  distinct : Bool
+  stable : Array[Relation[T]]
+  mut recent : Relation[T]
+  pending : Array[Relation[T]]
 }
 
 ///|

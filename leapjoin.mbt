@@ -1,10 +1,10 @@
 ///|
 /// One constraint in a multiway join. Callbacks must be pure.
-pub struct Leaper[P, V] {
-  priv generates : Bool
-  priv count : (P) -> Int32?
-  priv propose : (P) -> Array[V]
-  priv accepts : (P, V) -> Bool
+struct Leaper[P, V] {
+  generates : Bool
+  count : (P) -> Int32?
+  propose : (P) -> Array[V]
+  accepts : (P, V) -> Bool
 }
 
 ///|
