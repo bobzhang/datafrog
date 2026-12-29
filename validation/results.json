@@ -8,6 +8,6 @@
     "leapjoin"
   ],
   "exact_comparisons": 3072,
-  "oracle": "independent Python graph search",
+  "oracle": "independent MoonBit graph search",
   "status": "passed"
 }

@@ -91,14 +91,14 @@ moon check --target all --warn-list +unnecessary_annotation --deny-warn
 moon test --target all
 moon run cmd/demo
 # Restore pinned reference using UPSTREAM.md first:
-python3 validation/compare.py
+moon run --target wasm validation/compare.mbtx
 ```
 
 Tests cover round visibility, duplicate suppression, joins, antijoins, multiway
 constraints, ownership checks, 80 seeded graphs with four insertion phases, and
 three 10,000-step fixed-point runs. The Rust harness checks 512 seeds × two
 insertion phases × three join strategies against pinned upstream and an
-independent Python graph-search oracle. Results are in
+independent MoonBit graph-search oracle. Results are in
 [validation/results.json](validation/results.json).
 
 CI runs all four backends on Linux and macOS, pinned and latest MoonBit, plus the

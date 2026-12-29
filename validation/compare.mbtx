@@ -1,0 +1,207 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+const PIN = "edd7cfc0f5ad3b93ce5bbe6a17848db9376b13c0"
+
+///|
+const SEED_COUNT = 512
+
+///|
+async fn find_root() -> String {
+  let cwd = @fs.realpath(".")
+  if @fs.exists(cwd + "/validation/rust/Cargo.toml") {
+    cwd
+  } else if @fs.exists(cwd + "/rust/Cargo.toml") {
+    @fs.realpath("..")
+  } else {
+    fail("run from the repository root or validation/ directory")
+  }
+}
+
+///|
+async fn run_checked(
+  root : String,
+  cmd : StringView,
+  args : ArrayView[String],
+) -> Unit {
+  ignore(
+    @process.run(cmd, args, cwd=root, accepted_exit_code=code => code == 0),
+  )
+}
+
+///|
+async fn run_capture(
+  root : String,
+  cmd : StringView,
+  args : ArrayView[String],
+) -> String {
+  let res = @process.run(cmd, args, cwd=root, stdout=Collect, accepted_exit_code=code => {
+    code == 0
+  })
+  res.stdout_text()
+}
+
+///|
+async fn run_with_stdin(
+  root : String,
+  cmd : StringView,
+  args : ArrayView[String],
+  input : String,
+) -> String {
+  let mut output = ""
+  @async.with_task_group <| group => {
+    let proc = @process.spawn(
+      group,
+      cmd,
+      args,
+      cwd=root,
+      stdin=FeedFromParent,
+      stdout=Collect,
+      accepted_exit_code=code => code == 0,
+    )
+    group.spawn_bg(() => {
+      defer proc.stdin.close()
+      proc.stdin.text.write(input)
+    })
+    defer proc.stdout.close()
+    output = proc.stdout.text.read_all()
+    ignore(proc.wait())
+  }
+  output
+}
+
+///|
+fn split_lines(text : String) -> Array[String] {
+  let trimmed = text.strip_suffix("\n").unwrap_or(text[:])
+  if trimmed.is_empty() {
+    return []
+  }
+  trimmed
+  .split("\n")
+  .map(line => line.strip_suffix("\r").unwrap_or(line).to_owned())
+  .collect()
+}
+
+///|
+fn oracle_evaluate(seed : Int32) -> String {
+  let n = 3 + seed % 22
+  let mut state = seed.reinterpret_as_uint()
+  let adj = Array::makei(n, _ => Array::make(n, false))
+  let expected : Array[String] = []
+  for phase in 0..<2 {
+    let count = if phase == 0 { seed % (n * 2) + 1 } else { n / 2 + 1 }
+    for _ in 0..<count {
+      state = state * 1664525U + 1013904223U
+      let a = ((state >> 8) % n.reinterpret_as_uint()).reinterpret_as_int()
+      state = state * 1664525U + 1013904223U
+      let b = ((state >> 8) % n.reinterpret_as_uint()).reinterpret_as_int()
+      adj[a][b] = true
+    }
+    let pairs : Array[String] = []
+    for start in 0..<n {
+      let seen = Array::make(n, false)
+      let todo : Array[Int32] = []
+      for b in 0..<n {
+        if adj[start][b] {
+          todo.push(b)
+        }
+      }
+      while todo.pop() is Some(node) {
+        if !seen[node] {
+          seen[node] = true
+          for next in 0..<n {
+            if adj[node][next] {
+              todo.push(next)
+            }
+          }
+        }
+      }
+      for node in 0..<n {
+        if seen[node] {
+          pairs.push("\{start},\{node}")
+        }
+      }
+    }
+    let encoded = pairs.join(";")
+    expected.push(encoded)
+    expected.push(encoded)
+    expected.push(encoded)
+  }
+  expected.join("|")
+}
+
+///|
+fn main {
+  let root = find_root()
+  let head = run_capture(root, "git", [
+      "-C", ".repos/datafrog", "rev-parse", "HEAD",
+    ])
+    .trim()
+    .to_owned()
+  guard head == PIN else {
+    fail("expected .repos/datafrog at \{PIN}, got \{head}")
+  }
+  let status = run_capture(root, "git", [
+      "-C", ".repos/datafrog", "status", "--porcelain",
+    ])
+    .trim()
+    .to_owned()
+  guard status.is_empty() else {
+    fail(".repos/datafrog has uncommitted changes:\n\{status}")
+  }
+  run_checked(root, "cargo", [
+    "build", "--release", "--locked", "--manifest-path", "validation/rust/Cargo.toml",
+  ])
+  run_checked(root, "moon", ["build", "--release", "--target", "js"])
+  let input_buf = StringBuilder()
+  for seed in 1..<=SEED_COUNT {
+    input_buf.write_string("\{seed}\n")
+  }
+  let inputs = input_buf.to_string()
+  let rust = split_lines(
+    run_with_stdin(
+      root,
+      "validation/rust/target/release/datafrog-reference-check",
+      [],
+      inputs,
+    ),
+  )
+  let moon = split_lines(
+    run_with_stdin(root, "node", ["validation/run.cjs"], inputs),
+  )
+  guard rust.length() == SEED_COUNT && moon.length() == SEED_COUNT else {
+    fail(
+      "output count mismatch: rust=\{rust.length()}, moon=\{moon.length()}, expected=\{SEED_COUNT}",
+    )
+  }
+  for idx in 0..<SEED_COUNT {
+    let seed = idx + 1
+    let expected = oracle_evaluate(seed)
+    guard rust[idx] == expected && moon[idx] == expected else {
+      fail("differential failure at seed \{seed}")
+    }
+  }
+  let summary : Json = {
+    "upstream": PIN,
+    "seeds": SEED_COUNT,
+    "insertion_phases": 2,
+    "strategies": [
+      "dynamic join with resumed iteration", "static join", "leapjoin",
+    ],
+    "exact_comparisons": SEED_COUNT * 6,
+    "oracle": "independent MoonBit graph search",
+    "status": "passed",
+  }
+  @fs.write_text(
+    root + "/validation/results.json",
+    summary.stringify(indent=2) + "\n",
+  )
+  println(summary.stringify())
+}
