@@ -1,5 +1,5 @@
 /.repos/
-/_build/
+_build/
 /.mooncakes/
 /target/
 /validation/rust/target/
