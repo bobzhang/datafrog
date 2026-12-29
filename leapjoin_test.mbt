@@ -63,7 +63,8 @@ test "leapjoin recursive reachability" {
 }
 
 ///|
-test "panic leapjoin requires proposer" {
+#panic
+test "leapjoin requires proposer" {
   let _ : @datafrog.Relation[Int32] = @datafrog.Relation::from_leapjoin(
     Relation([1]),
     [@datafrog.Leaper::filter(fn(_ : Int32, _ : Int32) { true })],

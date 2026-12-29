@@ -61,7 +61,8 @@ test "indistinct variables can repeat a frontier" {
 }
 
 ///|
-test "panic complete before quiescence" {
+#panic
+test "complete before quiescence" {
   let i = @datafrog.Iteration()
   let v : @datafrog.Variable[Int32] = i.variable("v")
   v.insert_all([1])
@@ -69,7 +70,8 @@ test "panic complete before quiescence" {
 }
 
 ///|
-test "panic cross iteration map" {
+#panic
+test "cross iteration map" {
   let i = @datafrog.Iteration()
   let j = @datafrog.Iteration()
   let a : @datafrog.Variable[Int32] = i.variable("a")
@@ -78,7 +80,8 @@ test "panic cross iteration map" {
 }
 
 ///|
-test "panic disposed iteration" {
+#panic
+test "disposed iteration" {
   let i = @datafrog.Iteration()
   let v : @datafrog.Variable[Int32] = i.variable("v")
   i.dispose()
